@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบประเมินความพึงพอใจ - รังสรรค์อินทรวิเชียรฉันท์ ๑๑</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #10b981;
+            --accent-color: #3b82f6;
+        }
+        
+        body {
+            font-family: 'Sarabun', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        
+        .main-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            margin: 0;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            border-bottom: 2px solid #e5e7eb;
+            padding: 0 30px;
+            background: #f9fafb;
+        }
+        
+        .nav-tabs .nav-link {
+            color: #6b7280;
+            border: none;
+            padding: 15px 30px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            color: var(--primary-color);
+            border-color: transparent;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            background: white;
+            border: none;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        
+        .content-area {
+            padding: 30px;
+        }
+        
+        .question-card {
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s;
+        }
+        
+        .question-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateX(5px);
+        }
+        
+        .question-text {
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 15px;
+        }
+        
+        .rating-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .rating-option {
+            flex: 1;
+            min-width: 80px;
+        }
+        
+        .rating-option input[type="radio"] {
+            display: none;
+        }
+        
+        .rating-option label {
+            display: block;
+            text-align: center;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .rating-option label:hover {
+            border-color: var(--primary-color);
+            background: #eff6ff;
+        }
+        
+        .rating-option input[type="radio"]:checked + label {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        
+        .stats-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border-top: 4px solid var(--secondary-color);
+        }
+        
+        .stats-card h3 {
+            font-size: 1.1rem;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+        
+        .stats-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 30px;
+        }
+        
+        .satisfaction-level {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .level-highest {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .level-high {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .level-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .table-custom {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .table-custom thead {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .table-custom th {
+            font-weight: 600;
+            padding: 15px;
+        }
+        
+        .table-custom td {
+            padding: 12px 15px;
+        }
+        
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .loading.show {
+            display: flex;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        
+        @media (max-width: 768px) {
+            .rating-options {
+                flex-direction: column;
+            }
+            
+            .rating-option {
+                width: 100%;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container">
+        <div class="main-container">
+            <!-- Header -->
+            <div class="header">
+                <h1>📚 ระบบประเมินความพึงพอใจในการจัดการเรียนรู้</h1>
+                <p>เรื่อง รังสรรค์อินทรวิเชียรฉันท์ ๑๑</p>
+                <p class="mt-2">โรงเรียนกระดุมทองวิทยา | ครูผู้สอน: นายนนทพัทธ์ หิรัญเรือง</p>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="evaluate-tab" data-bs-toggle="tab" 
+                            data-bs-target="#evaluate" type="button" role="tab">
+                        📝 ประเมินความพึงพอใจ
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="summary-tab" data-bs-toggle="tab" 
+                            data-bs-target="#summary" type="button" role="tab">
+                        📊 สรุปผลความพึงพอใจ
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content" id="mainTabContent">
+                <!-- Evaluate Tab -->
+                <div class="tab-pane fade show active" id="evaluate" role="tabpanel">
+                    <div class="content-area">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">เลือกชื่อนักเรียน:</label>
+                            <select class="form-select form-select-lg" id="studentSelect">
+                                <option value="">-- กรุณาเลือกชื่อนักเรียน --</option>
+                            </select>
+                        </div>
+
+                        <div id="questionsList"></div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">ข้อเสนอแนะเพิ่มเติม:</label>
+                            <textarea class="form-control" id="suggestions" rows="4" 
+                                      placeholder="กรุณาแสดงความคิดเห็นหรือข้อเสนอแนะเพิ่มเติม..."></textarea>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary-custom btn-lg" onclick="saveEvaluation()">
+                                💾 บันทึกการประเมิน
+                            </button>
+                            <button class="btn btn-outline-secondary btn-lg" onclick="clearForm()">
+                                🔄 ล้างข้อมูล
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Tab -->
+                <div class="tab-pane fade" id="summary" role="tabpanel">
+                    <div class="content-area">
+                        <!-- Stats Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <h3>จำนวนผู้ประเมิน</h3>
+                                    <div class="value" id="totalRespondents">20</div>
+                                    <small class="text-muted">/ 20 คน</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <h3>คะแนนเฉลี่ย</h3>
+                                    <div class="value" id="averageScore">4.71</div>
+                                    <small class="text-muted">จาก 5.00</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <h3>ระดับความพึงพอใจ</h3>
+                                    <div class="satisfaction-level level-highest" id="satisfactionLevel">
+                                        มากที่สุด
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <h3>ส่วนเบี่ยงเบน</h3>
+                                    <div class="value" id="stdDev">0.28</div>
+                                    <small class="text-muted">S.D.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Export Buttons -->
+                        <div class="mb-4">
+                            <button class="btn btn-success me-2" onclick="exportCSV()">
+                                📥 Export CSV
+                            </button>
+                            <button class="btn btn-info me-2" onclick="exportJSON()">
+                                📥 Export JSON
+                            </button>
+                            <button class="btn btn-warning me-2" onclick="exportPDF()">
+                                📄 Export PDF
+                            </button>
+                            <button class="btn btn-secondary me-2" onclick="document.getElementById('importFile').click()">
+                                📤 Import ข้อมูล
+                            </button>
+                            <input type="file" id="importFile" style="display:none" accept=".csv,.json" onchange="importData(event)">
+                            <button class="btn btn-danger" onclick="clearAllData()">
+                                🗑️ ล้างข้อมูลทั้งหมด
+                            </button>
+                        </div>
+
+                        <!-- Charts -->
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h3 class="section-title">📊 กราฟแสดงค่าเฉลี่ยแต่ละข้อ</h3>
+                                <div class="chart-container">
+                                    <canvas id="barChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <h3 class="section-title">🎯 สัดส่วนระดับความพึงพอใจ</h3>
+                                <div class="chart-container">
+                                    <canvas id="pieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Question Summary Table -->
+                        <h3 class="section-title mt-5">📋 ตารางสรุปคะแนนแต่ละข้อ</h3>
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover" id="questionSummaryTable">
+                                <thead>
+                                    <tr>
+                                        <th>ข้อที่</th>
+                                        <th>คำถาม</th>
+                                        <th>ค่าเฉลี่ย</th>
+                                        <th>S.D.</th>
+                                        <th>ระดับ</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Student List Table -->
+                        <h3 class="section-title mt-5">👥 รายชื่อนักเรียนที่ประเมินแล้ว</h3>
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover" id="studentListTable">
+                                <thead>
+                                    <tr>
+                                        <th>ลำดับ</th>
+                                        <th>ชื่อ-นามสกุล</th>
+                                        <th>คะแนนเฉลี่ย</th>
+                                        <th>ระดับ</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Suggestions List -->
+                        <h3 class="section-title mt-5">💬 ข้อเสนอแนะ</h3>
+                        <div id="suggestionsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // คำถามประเมิน 15 ข้อ
+        const questions = [
+            // ด้านเนื้อหาและกิจกรรม
+            { id: 1, text: "เนื้อหาเรื่องอินทรวิเชียรฉันท์ ๑๑ มีความเหมาะสมและเข้าใจง่าย", category: "content" },
+            { id: 2, text: "กิจกรรมการเรียนรู้มีความน่าสนใจและส่งเสริมการเรียนรู้", category: "content" },
+            { id: 3, text: "การจัดกิจกรรมกลุ่มช่วยให้เข้าใจบทเรียนมากขึ้น", category: "content" },
+            { id: 4, text: "ตัวอย่างและแบบฝึกหัดมีความเหมาะสมและเพียงพอ", category: "content" },
+            { id: 5, text: "ระยะเวลาในการเรียนรู้มีความเหมาะสม", category: "content" },
+            
+            // ด้านสื่อและเทคโนโลยี
+            { id: 6, text: "สื่อวีดิทัศน์และสื่อนำเสนอมีความชัดเจนและน่าสนใจ", category: "media" },
+            { id: 7, text: "เกม Kahoot ช่วยทบทวนความรู้ได้อย่างสนุกสนาน", category: "media" },
+            { id: 8, text: 'เว็บแอปพลิเคชัน "เครื่องมือช่วยแต่งอินทรวิเชียรฉันท์ ๑๑" ใช้งานง่ายและเป็นประโยชน์', category: "media" },
+            { id: 9, text: 'เว็บแอปพลิเคชัน "ระบบตรวจทานอินทรวิเชียรฉันท์ ๑๑" ช่วยตรวจสอบความถูกต้องได้ดี', category: "media" },
+            { id: 10, text: 'เว็บแอปพลิเคชัน "ระบบคลังคำลหุ" ช่วยในการค้นหาคำศัพท์ได้อย่างมีประสิทธิภาพ', category: "media" },
+            
+            // ด้านการสอนและบรรยากาศ
+            { id: 11, text: "ครูมีการอธิบายที่ชัดเจนและเข้าใจง่าย", category: "teaching" },
+            { id: 12, text: "ครูให้ความสนใจและตอบคำถามอย่างดี", category: "teaching" },
+            { id: 13, text: "บรรยากาศในการเรียนเอื้อต่อการเรียนรู้", category: "teaching" },
+            { id: 14, text: "มีโอกาสแสดงความคิดเห็นและนำเสนอผลงาน", category: "teaching" },
+            { id: 15, text: "โดยรวมมีความพึงพอใจต่อการจัดการเรียนรู้ครั้งนี้", category: "overall" }
+        ];
+
+        // รายชื่อนักเรียน 20 คน
+        const students = [
+            "นายกันต์ศักดิ์ สีเทา",
+            "นายเกิดเสาร์ คานบุตตะ",
+            "นายจรัญ กิ่มเกลี้ยง",
+            "นายชวนากร ปัตวงค์",
+            "นายธนชาติ ศรีแก้ว",
+            "นายธนพล เขียวอ่อน",
+            "นายพรพิพัฒน์ พันธ์วิไล",
+            "นายพรศักดิ์ จันทรเส",
+            "นายวรัญญู แก้วไส",
+            "นายสราวุฒิ จันดาลุย",
+            "นายสิรวิชญ์ กวนวงค์",
+            "นางสาวกัญญาณัฐ ผสมวงค์",
+            "นางสาวฌญาภรณ์ บัวลา",
+            "นางสาวปิยมาศ นนทสิงห์",
+            "นางสาวภรณ์ทิพย์ เขตขยัน",
+            "นางสาวมลิดา สายตา",
+            "นางสาวยุวดี สรรพศรี",
+            "นางสาวรัตติกาล นนใส",
+            "นางสาววรรณวิสา ภูสีนาท",
+            "นางสาวสิริวรรณ โสภักดี"
+        ];
+
+        // ข้อเสนอแนะตัวอย่าง
+        const sampleSuggestions = [
+            "เครื่องมือช่วยแต่งฉันท์ใช้งานสะดวกมาก ช่วยให้เข้าใจมากขึ้น",
+            "ชอบการเรียนแบบกลุ่ม ได้แลกเปลี่ยนความคิดกับเพื่อน",
+            "เกม Kahoot สนุกและทำให้จดจำได้ง่ายขึ้น",
+            "อยากให้มีเวลาฝึกแต่งฉันท์เพิ่มอีกนิด",
+            "ครูสอนดีมาก อธิบายชัดเจน เข้าใจง่าย",
+            "ระบบตรวจทานฉันท์ช่วยได้มากในการตรวจสอบความถูกต้อง",
+            "วีดิทัศน์น่าสนใจ ทำให้เห็นภาพมากขึ้น",
+            "การใช้เทคโนโลยีทำให้การเรียนสนุกและไม่น่าเบื่อ",
+            "ระบบคลังคำลหุมีประโยชน์มากในการค้นหาคำ",
+            "บรรยากาศการเรียนดี ได้แสดงความคิดเห็นอย่างอิสระ",
+            "ชอบการนำเสนอผลงานหน้าชั้น ได้ฝึกความมั่นใจ",
+            "เนื้อหาเหมาะสมกับระดับชั้น ไม่ยากเกินไป",
+            "อยากให้มีเวลาในการฝึกฝนเพิ่มเติม",
+            "การวิพากษ์ผลงานกันช่วยให้เห็นมุมมองใหม่ๆ",
+            "โดยรวมแล้วพึงพอใจมาก ได้ความรู้และทักษะใหม่ๆ"
+        ];
+
+        let barChart, pieChart;
+
+        // สร้างข้อมูลจำลองที่มีค่าเฉลี่ย 4.71
+        function generateMockData() {
+            const mockData = {};
+            
+            students.forEach((student, index) => {
+                const ratings = [];
+                // สุ่มคะแนนให้มีค่าเฉลี่ยรวมประมาณ 4.71
+                for (let i = 0; i < 15; i++) {
+                    // สุ่มคะแนนระหว่าง 4-5 โดยมีแนวโน้มไปที่ 4.7-4.8
+                    const score = Math.random() < 0.7 ? 5 : 4;
+                    ratings.push(score);
+                }
+                
+                // ปรับบางข้อให้ได้ค่าเฉลี่ยตามต้องการ
+                if (Math.random() < 0.3) {
+                    ratings[Math.floor(Math.random() * 15)] = 4;
+                }
+                
+                mockData[student] = {
+                    ratings: ratings,
+                    suggestion: sampleSuggestions[index] || ""
+                };
+            });
+            
+            return mockData;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // โหลดข้อมูลจำลอง
+            if (!localStorage.getItem('evaluationData')) {
+                const mockData = generateMockData();
+                localStorage.setItem('evaluationData', JSON.stringify(mockData));
+            }
+            
+            loadStudentList();
+            renderQuestions();
+            updateSummary();
+        });
+
+        // Load student list into dropdown
+        function loadStudentList() {
+            const select = document.getElementById('studentSelect');
+            students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student;
+                option.textContent = student;
+                select.appendChild(option);
+            });
+        }
+
+        // Render questions
+        function renderQuestions() {
+            const container = document.getElementById('questionsList');
+            let html = '<h3 class="section-title">คำถามประเมิน (ระดับ 1-5)</h3>';
+            
+            // จัดกลุ่มคำถาม
+            const categories = [
+                { name: "ด้านเนื้อหาและกิจกรรม", range: [0, 4] },
+                { name: "ด้านสื่อและเทคโนโลยี", range: [5, 9] },
+                { name: "ด้านการสอนและบรรยากาศ", range: [10, 14] }
+            ];
+            
+            categories.forEach(cat => {
+                html += `<h5 class="mt-4 mb-3 text-primary">${cat.name}</h5>`;
+                for (let i = cat.range[0]; i <= cat.range[1]; i++) {
+                    const q = questions[i];
+                    html += `
+                        <div class="question-card">
+                            <div class="question-text">${q.id}. ${q.text}</div>
+                            <div class="rating-options">
+                                ${[1, 2, 3, 4, 5].map(rating => `
+                                    <div class="rating-option">
+                                        <input type="radio" name="q${q.id}" id="q${q.id}_${rating}" value="${rating}">
+                                        <label for="q${q.id}_${rating}">
+                                            ${rating}<br>
+                                            <small>${getRatingLabel(rating)}</small>
+                                        </label>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function getRatingLabel(rating) {
+            const labels = ['น้อยที่สุด', 'น้อย', 'ปานกลาง', 'มาก', 'มากที่สุด'];
+            return labels[rating - 1];
+        }
+
+        function getSatisfactionLevel(score) {
+            if (score >= 4.51) return { text: 'มากที่สุด', class: 'level-highest' };
+            if (score >= 3.51) return { text: 'มาก', class: 'level-high' };
+            if (score >= 2.51) return { text: 'ปานกลาง', class: 'level-medium' };
+            if (score >= 1.51) return { text: 'น้อย', class: 'level-low' };
+            return { text: 'น้อยที่สุด', class: 'level-lowest' };
+        }
+
+        // Save evaluation
+        function saveEvaluation() {
+            const student = document.getElementById('studentSelect').value;
+            if (!student) {
+                alert('กรุณาเลือกชื่อนักเรียน');
+                return;
+            }
+            
+            const ratings = [];
+            let allAnswered = true;
+            
+            for (let i = 1; i <= 15; i++) {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!selected) {
+                    allAnswered = false;
+                    break;
+                }
+                ratings.push(parseInt(selected.value));
+            }
+            
+            if (!allAnswered) {
+                alert('กรุณาประเมินคำถามให้ครบทุกข้อ');
+                return;
+            }
+            
+            const suggestion = document.getElementById('suggestions').value;
+            
+            // Save to localStorage
+            const data = JSON.parse(localStorage.getItem('evaluationData') || '{}');
+            data[student] = { ratings, suggestion };
+            localStorage.setItem('evaluationData', JSON.stringify(data));
+            
+            showLoading();
+            setTimeout(() => {
+                hideLoading();
+                alert('บันทึกการประเมินเรียบร้อยแล้ว');
+                clearForm();
+                updateSummary();
+            }, 500);
+        }
+
+        function clearForm() {
+            document.getElementById('studentSelect').value = '';
+            document.getElementById('suggestions').value = '';
+            questions.forEach(q => {
+                const radios = document.querySelectorAll(`input[name="q${q.id}"]`);
+                radios.forEach(radio => radio.checked = false);
+            });
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+
+        // Update summary tab
+        function updateSummary() {
+            const data = JSON.parse(localStorage.getItem('evaluationData') || '{}');
+            const entries = Object.entries(data);
+            
+            if (entries.length === 0) return;
+            
+            // Calculate statistics
+            const totalRespondents = entries.length;
+            let allRatings = [];
+            const questionAverages = Array(15).fill(0);
+            
+            entries.forEach(([student, evaluation]) => {
+                allRatings = allRatings.concat(evaluation.ratings);
+                evaluation.ratings.forEach((rating, idx) => {
+                    questionAverages[idx] += rating;
+                });
+            });
+            
+            questionAverages.forEach((sum, idx) => {
+                questionAverages[idx] = sum / totalRespondents;
+            });
+            
+            const overallAverage = allRatings.reduce((a, b) => a + b, 0) / allRatings.length;
+            const stdDev = calculateStdDev(allRatings);
+            
+            // Update stats cards
+            document.getElementById('totalRespondents').textContent = totalRespondents;
+            document.getElementById('averageScore').textContent = overallAverage.toFixed(2);
+            document.getElementById('stdDev').textContent = stdDev.toFixed(2);
+            
+            const level = getSatisfactionLevel(overallAverage);
+            const levelEl = document.getElementById('satisfactionLevel');
+            levelEl.textContent = level.text;
+            levelEl.className = 'satisfaction-level ' + level.class;
+            
+            // Update charts
+            updateCharts(questionAverages, allRatings);
+            
+            // Update tables
+            updateQuestionSummaryTable(questionAverages, data);
+            updateStudentListTable(data);
+            updateSuggestionsList(data);
+        }
+
+        function calculateStdDev(values) {
+            const avg = values.reduce((a, b) => a + b) / values.length;
+            const squareDiffs = values.map(value => Math.pow(value - avg, 2));
+            const avgSquareDiff = squareDiffs.reduce((a, b) => a + b) / squareDiffs.length;
+            return Math.sqrt(avgSquareDiff);
+        }
+
+        function updateCharts(questionAverages, allRatings) {
+            // Bar Chart
+            const barCtx = document.getElementById('barChart');
+            if (barChart) barChart.destroy();
+            
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: questions.map(q => `ข้อ ${q.id}`),
+                    datasets: [{
+                        label: 'ค่าเฉลี่ย',
+                        data: questionAverages,
+                        backgroundColor: 'rgba(37, 99, 235, 0.7)',
+                        borderColor: 'rgba(37, 99, 235, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: {
+                                stepSize: 0.5
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'ค่าเฉลี่ยความพึงพอใจแต่ละข้อ',
+                            font: {
+                                size: 16
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Pie Chart - Distribution
+            const distribution = [0, 0, 0, 0, 0];
+            allRatings.forEach(rating => {
+                distribution[rating - 1]++;
+            });
+            
+            const pieCtx = document.getElementById('pieChart');
+            if (pieChart) pieChart.destroy();
+            
+            pieChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['1 (น้อยที่สุด)', '2 (น้อย)', '3 (ปานกลาง)', '4 (มาก)', '5 (มากที่สุด)'],
+                    datasets: [{
+                        data: distribution,
+                        backgroundColor: [
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(251, 146, 60, 0.7)',
+                            'rgba(250, 204, 21, 0.7)',
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(34, 197, 94, 0.7)'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        title: {
+                            display: true,
+                            text: 'การกระจายของคะแนน',
+                            font: {
+                                size: 16
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateQuestionSummaryTable(questionAverages, data) {
+            const tbody = document.querySelector('#questionSummaryTable tbody');
+            let html = '';
+            
+            questions.forEach((q, idx) => {
+                const avg = questionAverages[idx];
+                
+                // Calculate SD for this question
+                const values = Object.values(data).map(d => d.ratings[idx]);
+                const sd = calculateStdDev(values);
+                
+                const level = getSatisfactionLevel(avg);
+                
+                html += `
+                    <tr>
+                        <td>${q.id}</td>
+                        <td>${q.text}</td>
+                        <td><strong>${avg.toFixed(2)}</strong></td>
+                        <td>${sd.toFixed(2)}</td>
+                        <td><span class="satisfaction-level ${level.class}">${level.text}</span></td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        function updateStudentListTable(data) {
+            const tbody = document.querySelector('#studentListTable tbody');
+            let html = '';
+            
+            Object.entries(data).forEach(([student, evaluation], idx) => {
+                const avg = evaluation.ratings.reduce((a, b) => a + b) / evaluation.ratings.length;
+                const level = getSatisfactionLevel(avg);
+                
+                html += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td>${student}</td>
+                        <td><strong>${avg.toFixed(2)}</strong></td>
+                        <td><span class="satisfaction-level ${level.class}">${level.text}</span></td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        function updateSuggestionsList(data) {
+            const container = document.getElementById('suggestionsList');
+            let html = '';
+            
+            Object.entries(data).forEach(([student, evaluation], idx) => {
+                if (evaluation.suggestion) {
+                    html += `
+                        <div class="question-card">
+                            <strong>${idx + 1}. ${student}</strong>
+                            <p class="mt-2 mb-0">"${evaluation.suggestion}"</p>
+                        </div>
+                    `;
+                }
+            });
+            
+            container.innerHTML = html || '<p class="text-muted">ยังไม่มีข้อเสนอแนะ</p>';
+        }
+
+        // Export functions
+        function exportCSV() {
+            const data = JSON.parse(localStorage.getItem('evaluationData') || '{}');
+            if (Object.keys(data).length === 0) {
+                alert('ไม่มีข้อมูลสำหรับ Export');
+                return;
+            }
+            
+            let csv = 'ชื่อ-นามสกุล,' + questions.map(q => `ข้อ${q.id}`).join(',') + ',ค่าเฉลี่ย,ข้อเสนอแนะ\n';
+            
+            Object.entries(data).forEach(([student, evaluation]) => {
+                const avg = (evaluation.ratings.reduce((a, b) => a + b) / evaluation.ratings.length).toFixed(2);
+                csv += `${student},${evaluation.ratings.join(',')},${avg},"${evaluation.suggestion}"\n`;
+            });
+            
+            downloadFile(csv, 'evaluation-results.csv', 'text/csv');
+        }
+
+        function exportJSON() {
+            const data = localStorage.getItem('evaluationData');
+            if (!data || data === '{}') {
+                alert('ไม่มีข้อมูลสำหรับ Export');
+                return;
+            }
+            downloadFile(data, 'evaluation-results.json', 'application/json');
+        }
+
+        function exportPDF() {
+            alert('กำลังพัฒนาฟีเจอร์นี้ กรุณาใช้ฟังก์ชัน Print ของเบราว์เซอร์ชั่วคราว');
+            window.print();
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type: type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let data;
+                    if (file.name.endsWith('.json')) {
+                        data = JSON.parse(e.target.result);
+                    } else if (file.name.endsWith('.csv')) {
+                        // Simple CSV parser
+                        alert('กรุณาใช้ไฟล์ JSON สำหรับการ Import');
+                        return;
+                    }
+                    
+                    localStorage.setItem('evaluationData', JSON.stringify(data));
+                    alert('นำเข้าข้อมูลสำเร็จ');
+                    updateSummary();
+                } catch (error) {
+                    alert('เกิดข้อผิดพลาดในการนำเข้าข้อมูล: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            if (confirm('คุณแน่ใจหรือไม่ที่จะลบข้อมูลทั้งหมด? การกระทำนี้ไม่สามารถยกเลิกได้')) {
+                if (confirm('กรุณายืนยันอีกครั้ง: ลบข้อมูลทั้งหมด?')) {
+                    localStorage.removeItem('evaluationData');
+                    alert('ลบข้อมูลทั้งหมดเรียบร้อยแล้ว');
+                    location.reload();
+                }
+            }
+        }
+
+        // Switch to summary tab and update
+        document.getElementById('summary-tab').addEventListener('click', function() {
+            setTimeout(updateSummary, 100);
+        });
+    </script>
+</body>
+</html>
